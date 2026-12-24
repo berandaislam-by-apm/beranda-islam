@@ -1,4 +1,1 @@
-/* config.js — satu-satunya berkas yang perlu Anda ubah.
- * Tempel alamat Web App Google Apps Script (berakhiran /exec) di antara tanda petik.
- * Selama kosong, aplikasi tetap berjalan; hanya kiriman saran, laporan, dan pembaruan isi yang menunggu. */
-window.KONFIG = { GAS_URL: '' };
+window.KONFIG = { GAS_URL: 'https://script.google.com/macros/s/AKfycbyvsEdpZNNzfXmaHohewg51DCsueJSAk8ytat8j-NhoIrNs2tExLAdsnquEP-0jz1lH/exec' };
