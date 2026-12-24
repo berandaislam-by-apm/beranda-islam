@@ -1,6 +1,6 @@
 /* sw.js — menyimpan aplikasi di perangkat agar terbuka seketika, juga tanpa internet.
  * Naikkan VERSI setiap kali berkas lain di folder ini berubah. */
-const VERSI = 'bi-1.0.1';
+const VERSI = 'bi-1.0.2';
 const INTI = ['./', './index.html', './manifest.json', './css/gaya.css', './js/config.js', './js/inti.js', './js/ikon.js', './js/app.js', './js/hal-utama.js', './js/hal-belajar.js', './js/hal-ibadah.js', './js/hal-lain.js',
   './font/jakarta.woff2', './font/jakarta-ext.woff2', './font/arab.woff2',
   './data/surah.json', './data/doa.json', './data/dzikir.json', './data/iqra.json', './data/kuis.json', './data/panduan.json', './data/kisah.json', './data/kota.json', './data/info.json',
@@ -18,9 +18,10 @@ self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin) return;            // server GAS, myQuran, EQuran, dan audio tidak disentuh
   if (r.mode === 'navigate') { e.respondWith(caches.match('./index.html').then(h => h || fetch(r))); return; }
-  if (u.pathname.endsWith('/js/config.js')) {                                // pakai yang tersimpan, perbarui di latar
-    e.respondWith(caches.open(VERSI).then(c => c.match('./js/config.js').then(h => { const b = fetch(r, { cache: 'no-cache' }).then(x => { if (x.ok) c.put('./js/config.js', x.clone()); return x; }); if (h) { e.waitUntil(b.catch(() => { })); return h; } return b; }))); return;
+  if (/\/js\/config\.js$|\/ikon\/[^/]+$|\/manifest\.json$/.test(u.pathname)) {   // pakai yang tersimpan, perbarui di latar: ikon dan alamat server bisa diganti tanpa menaikkan VERSI
+    e.respondWith(caches.open(VERSI).then(c => c.match(r, { ignoreSearch: true }).then(h => { const b = fetch(r, { cache: 'no-cache' }).then(x => { if (x.ok) c.put(r, x.clone()); return x; }); if (h) { e.waitUntil(b.catch(() => { })); return h; } return b; }))); return;
   }
+
   if (r.headers.has('range')) {                                              // Safari meminta audio per potongan
     e.respondWith(caches.match(r.url).then(async h => { if (!h) return fetch(r); const b = await h.arrayBuffer(), m = /bytes=(\d+)-(\d*)/.exec(r.headers.get('range')), a = +m[1], z = m[2] ? +m[2] : b.byteLength - 1; return new Response(b.slice(a, z + 1), { status: 206, headers: { 'Content-Range': `bytes ${a}-${z}/${b.byteLength}`, 'Content-Length': z - a + 1, 'Content-Type': h.headers.get('Content-Type') || 'audio/mpeg' } }); })); return;
   }

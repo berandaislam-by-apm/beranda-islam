@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var I = INTI, CFG = window.KONFIG || {};
-  var B = window.B = { VERSI: '1.0.0', I: I, aksi: {}, rute: {} };
+  var B = window.B = { VERSI: '1.0.2', I: I, aksi: {}, rute: {} };
   var $ = B.$ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = B.$$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var esc = B.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -189,11 +189,30 @@
   };
   B.progres = function (p, k) { return '<div class="batang ' + (k || '') + '"><i style="width:' + Math.max(0, Math.min(100, p)) + '%"></i></div>'; };
 
+  /* ---------- gambar dari panel: logo dari penyimpanan cepat, latar dari IndexedDB. Dipasang sebelum halaman digambar. */
+  B.gbr = {}; var POLA_GBR = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/]+=*$/, _blob = {};
+  function keBlob(d) { var p = d.split(','), b = atob(p[1]), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return URL.createObjectURL(new Blob([a], { type: p[0].slice(5).split(';')[0] })); }
+  B.logo = function (u, k) { return B.gbr.logo ? '<img src="' + B.gbr.logo + '" alt="" class="' + (k || '') + '">' : ik('sholat', u); };
+  function setGbr(id, d) { if (_blob[id]) { URL.revokeObjectURL(_blob[id]); delete _blob[id]; } if (!d || !POLA_GBR.test(d)) { delete B.gbr[id]; return; } B.gbr[id] = id === 'logo' ? d : (_blob[id] = keBlob(d)); }
+  function pasangGbr() {                                        // lapisan warna di atas foto menjaga tulisan tetap terbaca
+    var g = B.gbr, t = 'linear-gradient(rgba(247,243,252,.7),rgba(247,243,252,.7))', m = 'linear-gradient(rgba(35,37,58,.74),rgba(35,37,58,.74))', u = function (l, x) { return l + ',url("' + x + '")'; }, s = $('#gbrGaya'); if (!s) { s = document.createElement('style'); s.id = 'gbrGaya'; document.head.appendChild(s); }
+    s.textContent = ':root{' + (g.siang ? '--hero:' + u(t, g.siang) + ';' : '') + (g.siang_ibadah ? '--heromint:' + u(t, g.siang_ibadah) + ';' : '') + (g.ramadhan ? '--emasgbr:' + u(m, g.ramadhan) + ';' : '') + '}:root[data-tema=malam]{' + (g.malam ? '--hero:' + u(m, g.malam) + ';' : '') + (g.malam_ibadah ? '--heromint:' + u(m, g.malam_ibadah) + ';' : '') + '}';
+    if (g.logo) $$('link[rel=icon],link[rel=apple-touch-icon]').forEach(function (l) { l.removeAttribute('type'); l.href = g.logo; });
+  }
+  function siapkanGbr() { var v = LS.get('gambarv', {}), k = Object.keys(v).filter(function (x) { return x !== 'logo'; }); setGbr('logo', LS.get('logo', '')); if (!k.length) { if (B.gbr.logo) pasangGbr(); return null; } return Promise.race([Promise.all(k.map(function (x) { return B.IDB.get('gbr_' + x).then(function (d) { setGbr(x, d); }); })), new Promise(function (r) { setTimeout(r, 400); })]).catch(function () { }).then(pasangGbr); }
+  function sinkronGbr(baru) {
+    baru = baru || {}; var v = LS.get('gambarv', {}), ids = Object.keys(Object.assign({}, v, baru)).filter(function (x) { return /^[a-z_]+$/.test(x) && (v[x] || '') !== (baru[x] || ''); }); if (!ids.length) return null;
+    return Promise.all(ids.map(function (x) {
+      var simpan = function (d) { if (x === 'logo') LS.set('logo', d); setGbr(x, d); return (x === 'logo' ? Promise.resolve() : d ? B.IDB.set('gbr_' + x, d) : B.IDB.del('gbr_' + x)).then(function () { var w = LS.get('gambarv', {}); if (d) w[x] = baru[x]; else delete w[x]; LS.set('gambarv', w); }); };
+      return baru[x] ? G.get('action=gambar&id=' + x).then(function (r) { if (r && POLA_GBR.test(r.gambar)) return simpan(r.gambar); }) : simpan('');
+    })).then(function () { pasangGbr(); kerangka(); navigasi(kini.def && kini.def.nav); });
+  }
+
   /* ---------- navigasi */
   var NAV = [['beranda', 'Beranda', 'rumah'], ['quran', "Al-Qur'an", 'buku'], ['belajar', 'Belajar', 'belajar'], ['ibadah', 'Ibadah', 'ibadah'], ['lainnya', 'Lainnya', 'menu']];
   function kerangka() {
     $('#bawah').innerHTML = NAV.map(function (x) { return '<a href="#/' + x[0] + '" data-n="' + x[0] + '">' + ik(x[2]) + '<span>' + x[1] + '</span></a>'; }).join('');
-    $('#atas').innerHTML = '<div class="wadah"><a class="merek" href="#/beranda"><span class="gb">' + ik('sholat', 24) + '</span><span>Beranda Islam<small>Pendamping ibadah keluarga</small></span></a><nav aria-label="Menu utama">' + NAV.map(function (x) { return '<a href="#/' + x[0] + '" data-n="' + x[0] + '">' + x[1] + '</a>'; }).join('') + '</nav><button class="tbl lunak kecil2" data-a="tukarTema" id="tbTema"></button><button class="tbl kecil2" data-a="bagiApp">' + ik('bagi', 17) + 'Bagikan</button></div>';
+    $('#atas').innerHTML = '<div class="wadah"><a class="merek" href="#/beranda"><span class="gb' + (B.gbr.logo ? ' polos' : '') + '">' + B.logo(24) + '</span><span>Beranda Islam<small>Pendamping ibadah keluarga</small></span></a><nav aria-label="Menu utama">' + NAV.map(function (x) { return '<a href="#/' + x[0] + '" data-n="' + x[0] + '">' + x[1] + '</a>'; }).join('') + '</nav><button class="tbl lunak kecil2" data-a="tukarTema" id="tbTema"></button><button class="tbl kecil2" data-a="bagiApp">' + ik('bagi', 17) + 'Bagikan</button></div>';
     $('#tepi').innerHTML = ik('menu', 24);
   }
   function navigasi(n) {
@@ -294,6 +313,7 @@
       LS.set('cekversi', skr + 24 * 36e5 + Math.random() * 36e5); if (d.publik) { Object.assign(B.publik, d.publik); LS.set('publik', d.publik); }
       if (d.jam && Math.abs(d.jam - Date.now()) > 3e5) B.toast('Jam perangkat berbeda lebih dari 5 menit. Periksa pengaturan jam agar jadwal tepat.', 'Mengerti', function () { }, 12000);
       var v = d.v || {}, tugas = [], qv = (d.publik || {}).dukungan_qris_v || ''; if (qv !== LS.get('qrisv', '')) tugas.push(qv ? G.get('action=qris').then(function (q) { if (!q || !/^data:image\/(png|jpeg);base64,/.test(q.gambar)) return; B.qris = q.gambar; return B.IDB.set('qris', q.gambar).then(function () { LS.set('qrisv', qv); }); }) : B.IDB.del('qris').then(function () { B.qris = null; LS.set('qrisv', ''); })); if (v.kalender > I.kalender().v) tugas.push(G.get('action=kalender').then(function (k) { if (k && k.bulan && k.bulan.length > 3) { I.pasangKalender(k); LS.set('kalender', k); _jd = {}; } }));
+      var sg = sinkronGbr((d.publik || {}).gambar); if (sg) tugas.push(sg);
       ['doa', 'dzikir', 'iqra', 'kuis', 'panduan', 'kisah', 'info'].forEach(function (m) { if (v[m] > Math.max(VP[m] || 0, (P[m] || {}).v || 1)) tugas.push(G.get('action=konten&modul=' + m).then(function (k) { if (!k || !k.v) return; return B.IDB.set('paket_' + m, k).then(function () { VP[m] = k.v; LS.set('versipaket', VP); P[m] = k; }); })); });
       return Promise.all(tugas).then(function () { if (tugas.length) B.segar(true); return tugas.length; });
     }).catch(function () { return false; });
@@ -325,7 +345,8 @@
   }
   function bangun() { detak(); if (document.hidden) return; if (S.ikut) B.cariGPS(true); segarkanJadwal(); B.sinkron(); hitungPakai(); G.kuras(); }
 
-  B.mulai = function () {
+  B.mulai = function () { var p = siapkanGbr(); if (p) p.then(jalan); else jalan(); };
+  function jalan() {
     isi = $('#isi'); var k = LS.get('kalender', null); if (k && k.v > I.BAWAAN.v) I.pasangKalender(k);
     try { history.scrollRestoration = 'manual'; } catch (e) { }
     B.hitungWaktu(); terapkan(); kerangka(); hariLalu = B.W.n; magLalu = B.W.malam; tampil();
@@ -335,5 +356,5 @@
     /* setelah layar pertama tampil: muat semua paket ke memori agar pindah menu selalu instan */
     senggang(function () { B.PAKET.reduce(function (p, n) { return p.then(function () { return B.muat(n).catch(function () { }); }); }, Promise.resolve()).then(function () { B.siap = true; senggang(function () { bangun(); sw(); if (B.surah && navigator.onLine) B.surah(1).catch(function () { }); }); }); }, 1200);
     LS.set('buka', LS.get('buka', 0) + 1);
-  };
+  }
 })();
