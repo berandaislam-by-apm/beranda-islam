@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="id" data-tema="siang">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Beranda Islam</title>
+<meta name="description" content="Jadwal sholat 517 kota, Al-Qur'an, kalender Hijriyah, doa, dzikir, arah kiblat, dan panduan ibadah. Gratis, tanpa iklan, tanpa akun.">
+<meta name="theme-color" content="#C4B6F6">
+<meta property="og:title" content="Beranda Islam"><meta property="og:description" content="Pendamping ibadah keluarga: jadwal sholat, Al-Qur'an, doa, dan panduan. Gratis."><meta property="og:type" content="website"><meta property="og:image" content="./ikon/bagikan.jpg">
+<script>/* tema dipasang sebelum halaman digambar supaya tidak ada kilatan warna */(function(){try{var s=JSON.parse(localStorage.getItem('bi_set')||'{}'),g=localStorage.getItem('bi_gelap')==='true',j=new Date().getHours();var m=s.tema==='malam'||(s.tema!=='siang'&&(localStorage.getItem('bi_gelap')===null?(j<5||j>=18):g));if(m)document.documentElement.setAttribute('data-tema','malam')}catch(e){}})();</script>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./ikon/ikon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./ikon/ikon-180.png">
+<link rel="preload" href="./font/jakarta.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./css/gaya.css">
+</head>
+<body>
+<header id="atas"></header>
+<main id="isi" tabindex="-1"><noscript>Beranda Islam membutuhkan JavaScript. Aktifkan JavaScript di browser Anda.</noscript></main>
+<button id="tepi" data-a="bukaPanel" aria-label="Pilih halaman"></button>
+<div id="titik" hidden aria-label="Lompat ke bagian"></div>
+<nav id="bawah" aria-label="Menu utama"></nav>
+<script src="./js/config.js"></script>
+<script src="./js/inti.js"></script>
+<script src="./js/ikon.js"></script>
+<script src="./js/app.js"></script>
+<script src="./js/hal-utama.js"></script>
+<script src="./js/hal-belajar.js"></script>
+<script src="./js/hal-ibadah.js"></script>
+<script src="./js/hal-lain.js"></script>
+<script>B.aksi.bukaPanel=B.bukaPanel;B.mulai();</script>
+</body>
+</html>
